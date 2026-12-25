@@ -42,7 +42,7 @@ Each PyTorch call goes through the full Python → C++ dispatch path.
 | Runtime                  | Predictions/sec | Time (100K iterations) |
 |--------------------------|-----------------|------------------------|
 | Pure C (naive loops)     | 4,244           | 23.563 seconds         |
-| PyTorch (Python, batch=1)| 22,502          | 0.444 seconds          |
+| PyTorch (Python, batch=1)| 22,502          | 0.444 seconds (10K iterations) |
 | **Speedup**              | **PyTorch 5x faster** |                   |
 
 ### Why the numbers tell opposite stories
