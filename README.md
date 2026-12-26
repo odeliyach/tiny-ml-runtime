@@ -15,12 +15,12 @@
 - `Docker`
 - `GitHub Actions`
 
-**Zero-dependency neural network inference engine in pure C** , demonstrating systems programming, memory management, and Python-C integration.
+**Zero-dependency neural network inference engine in pure C**, covering systems programming, memory management, and Python-C integration.
 
-Train in Python (PyTorch) → Export weights → Run blazing-fast inference in C.
-**258x faster** than PyTorch on small networks, revealing exactly where framework overhead matters.
+Train in Python (PyTorch) → Export weights → Run inference in C.
+**258x faster** than PyTorch on small networks, which shows where framework overhead matters.
 
-**Key Skills**: C Systems Programming • Memory Management • CPython C-API • Performance Engineering
+**Topics**: C Systems Programming • Memory Management • CPython C-API • Performance Engineering
 
 ## Benchmark Results
 
@@ -35,7 +35,7 @@ Each PyTorch call goes through the full Python → C++ dispatch path.
 | PyTorch (Python, batch=1)| 10,596          | 94.374 seconds       |
 | **Speedup**              | **258x**        |                      |
 
-> ⚠️ The 258x figure measures **Python + PyTorch dispatch overhead** on a 4-feature input,
+> The 258x figure measures **Python + PyTorch dispatch overhead** on a 4-feature input,
 > not PyTorch's raw computational throughput. With batching or GPU this gap disappears entirely.
 
 ### MNIST (784 → 128 → 10) - larger network, compute-bound
@@ -47,16 +47,16 @@ Each PyTorch call goes through the full Python → C++ dispatch path.
 
 ### Why the numbers tell opposite stories
 
-On **Iris (4 inputs)**, the actual matrix multiplications are trivial — just a few dozen
+On **Iris (4 inputs)**, the actual matrix multiplications are trivial: just a few dozen
 floating-point operations. The bottleneck is the Python interpreter and PyTorch's
 C++ dispatch overhead on every call. C has zero overhead, so it wins by a wide margin.
 
 On **MNIST (784 inputs)**, the dominant cost is the `W1` matrix multiply: 128 × 784 = ~100K
 multiply-add operations per prediction. PyTorch calls into optimized BLAS (OpenBLAS / Accelerate)
 with SIMD vectorization. Our C code uses naive nested loops - no SIMD, no cache tiling,
-no parallelism -so PyTorch wins here.
+no parallelism - so PyTorch wins here.
 
-**The crossover point is the real insight:** it reveals exactly where framework overhead ends
+**The crossover point is the interesting part:** it shows where framework overhead ends
 and where raw computation begins. A C implementation is only faster than PyTorch when
 the network is small enough that dispatch overhead dominates the math.
 
@@ -79,14 +79,14 @@ Tested on:
 - **Systems programming & memory management:** Manual allocation with cleanup, buffer ping-pong to avoid churn, and stack vs heap sizing tradeoffs.
 - **Performance engineering:** Benchmarking discipline (1M iterations, controlled runs), separating framework overhead from math, and reading the overhead/computation crossover.
 - **Polyglot programming (Python ↔ C):** CPython C-API extension, cross-language error handling, and packaging via `setup.py`/`pyproject.toml`.
-- **Production patterns:** Numerical stability, input validation, unit tests (25 cases), and CI/CD coverage across targets.
+- **Engineering practices:** Numerical stability, input validation, unit tests (25 cases), and CI/CD coverage across targets.
 - **Infrastructure:** Containerized environment (Docker) and automated CI/CD pipeline (GitHub Actions) for build and test validation.
 
 ## How it works
 
 1. Train a network in PyTorch (~50 lines of Python)
 2. Export architecture + weights to a binary file
-3. Load in C — zero dependencies, just math
+3. Load in C, with no dependencies
 
 The binary format:
 ```
@@ -114,7 +114,7 @@ src/
     benchmark.py         # PyTorch benchmark (Iris)
     benchmark_mnist.py   # PyTorch benchmark (MNIST)
 docs/
-  TECHNICAL_ANALYSIS.md  # Deeper dive on design and performance
+  TECHNICAL_ANALYSIS.md  # Details on design and performance
 data/                    # Generated weight files (.bin)
 Makefile                 # Build system (make, make test, make clean)
 Dockerfile               # Containerised inference engine
@@ -173,22 +173,21 @@ class_idx, probs = tinymlinference.predict("data/iris_weights.bin", [5.1, 3.5, 1
 print(class_idx, probs)  # 0  [1.0, 0.0, 0.0]
 ```
 
-## Quality Assurance & Testing 🛠️
-This project prioritizes reliability and performance through a robust testing infrastructure:
-Multi-Layer Testing:
+## Quality Assurance & Testing
+Tests run at several levels:
 
 - **C Core:** Unit tests using the Unity framework, covering low-level matrix operations, activation functions (ReLU, Softmax), and memory management.
-- **Python Wrapper:** Integration tests using Pytest to ensure seamless communication between Python and the C shared library.
+- **Python Wrapper:** Integration tests using Pytest to check the connection between Python and the C shared library.
 - **Continuous Integration (CI):** Every push triggers an automated GitHub Actions workflow that builds the C source, runs the entire test suite, and performs memory leak checks.
-- **Coverage Analytics:** Test effectiveness is monitored via Codecov. Currently, 100% of the mathematical core and inference logic is covered, ensuring high confidence in model predictions.'
+- **Coverage Analytics:** Coverage is tracked with Codecov. Currently, 100% of the mathematical core and inference logic is covered.
 
 ## Why I built this
 
-I wanted to see exactly what PyTorch does under the hood, so I wrote the inference path myself in C — matrix multiplication, ReLU, Softmax, the full forward pass. Building it from scratch made the tradeoffs obvious: on tiny, batch=1 networks the Python dispatch path dominates (C wins by 258x), but on MNIST the optimized BLAS/SIMD back-end in PyTorch beats my naive loops by 5x. That crossover where overhead yields to raw computation ,is the insight I was chasing.
+I wanted to see exactly what PyTorch does internally, so I wrote the inference path myself in C: matrix multiplication, ReLU, Softmax, the full forward pass. Building it from scratch made the tradeoffs obvious: on tiny, batch=1 networks the Python dispatch path dominates (C wins by 258x), but on MNIST the optimized BLAS/SIMD back-end in PyTorch beats my naive loops by 5x. That crossover where overhead yields to raw computation is what I was looking for.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License, see [LICENSE](LICENSE) for details.
 
 ---
 <div align="center">
